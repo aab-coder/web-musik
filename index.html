@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎵 Music Player & Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="tabs">
+    <button id="tab-player" class="active" onclick="bukaTab('player')">🎵 Pemutar</button>
+    <button id="tab-admin" onclick="bukaTab('admin')">➕ Tambah Lagu</button>
+  </div>
+  <div id="halaman-player" class="player">
+    <h1>🎵 My Music</h1>
+    <div class="now-playing">
+      <img id="cover" src="https://picsum.photos/200/200?random=0" alt="Cover">
+      <h2 id="judul">Pilih Lagu</h2>
+      <p id="artis">-</p>
+    </div>
+    <audio id="audio" controls></audio>
+    <div class="playlist" id="playlist"><p style="text-align:center;color:#aaa">Memuat lagu...</p></div>
+  </div>
+  <div id="halaman-admin" class="player" style="display: none;">
+    <h1>➕ Tambah Lagu Baru</h1>
+    <p style="font-size: 12px; color: #aaa; margin-bottom: 15px; text-align: center;">*Fitur ini membutuhkan koneksi internet. Lagu akan diproses oleh server GitHub (butuh waktu ±30 detik).</p>
+    <div class="form-group"><label>Judul Lagu</label><input type="text" id="input-judul" placeholder="Contoh: Monokrom"></div>
+    <div class="form-group"><label>Nama Artis</label><input type="text" id="input-artis" placeholder="Contoh: Tulus"></div>
+    <div class="form-group"><label>Upload File MP3</label><input type="file" id="input-audio" accept="audio/*"></div>
+    <div class="form-group"><label>Upload Gambar Cover (Opsional)</label><input type="file" id="input-cover" accept="image/*"></div>
+    <button class="btn-simpan" id="btn-simpan" onclick="simpanLagu()">Kirim ke GitHub</button>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

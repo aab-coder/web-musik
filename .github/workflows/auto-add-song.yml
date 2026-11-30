@@ -1,0 +1,65 @@
+name: Auto Add Song from Issue
+on:
+  issues:
+    types: [opened]
+jobs:
+  proses-lagu:
+    if: startsWith(github.event.issue.title, '[TAMBAH_LAGU]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm install @octokit/rest
+      - name: Proses Issue Lagu
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { Octokit } = require("@octokit/rest");
+            const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
+            const issue = context.payload.issue;
+            const body = issue.body;
+            const title = issue.title;
+            const titleParts = title.replace("[TAMBAH_LAGU] ", "").split(" | ");
+            const judul = titleParts[0].trim();
+            const artis = titleParts[1] ? titleParts[1].trim() : "Unknown";
+            const audioRegex = /```base64\n(data:audio\/.*?)\n```/s;
+            const coverRegex = /### File Cover \(Base64\)\n```base64\n(data:image\/.*?)\n```/s;
+            const audioMatch = body.match(audioRegex);
+            const coverMatch = body.match(coverRegex);
+            if (!audioMatch) { console.log("Audio tidak ditemukan di issue."); return; }
+            const audioBase64Data = audioMatch[1];
+            const audioExt = audioBase64Data.split(";")[0].split("/")[1];
+            const audioFilename = `audio/${Date.now()}-${judul.replace(/\s+/g, "-")}.${audioExt}`;
+            const audioContent = audioBase64Data.split(",")[1];
+            await octokit.repos.createOrUpdateFileContents({ owner: context.repo.owner, repo: context.repo.repo, path: audioFilename, message: `Upload audio: ${judul}`, content: audioContent });
+            let coverFilename = `https://picsum.photos/200/200?random=${Date.now()}`;
+            if (coverMatch && coverMatch[1] !== "TIDAK ADA") {
+              const coverBase64Data = coverMatch[1];
+              const coverExt = coverBase64Data.split(";")[0].split("/")[1];
+              coverFilename = `audio/${Date.now()}-${judul.replace(/\s+/g, "-")}.${coverExt}`;
+              const coverContent = coverBase64Data.split(",")[1];
+              await octokit.repos.createOrUpdateFileContents({ owner: context.repo.owner, repo: context.repo.repo, path: coverFilename, message: `Upload cover: ${judul}`, content: coverContent });
+            }
+            const jsonPath = "data/musik.json";
+            let currentJson = { lagu: [] };
+            let jsonSha = null;
+            try { const { data } = await octokit.repos.getContent({ owner: context.repo.owner, repo: context.repo.repo, path: jsonPath }); jsonSha = data.sha; const content = Buffer.from(data.content, "base64").toString("utf-8"); currentJson = JSON.parse(content); } catch (e) { }
+            currentJson.lagu.push({ id: Date.now(), judul: judul, artis: artis, cover: coverFilename, audio: audioFilename });
+            const newJsonContent = Buffer.from(JSON.stringify(currentJson, null, 2)).toString("base64");
+            await octokit.repos.createOrUpdateFileContents({ owner: context.repo.owner, repo: context.repo.repo, path: jsonPath, message: `Tambah lagu: ${judul}`, content: newJsonContent, sha: jsonSha });
+            const jsPath = "data/musik.js";
+            let jsSha = null;
+            try { const { data } = await octokit.repos.getContent({ owner: context.repo.owner, repo: context.repo.repo, path: jsPath }); jsSha = data.sha; } catch (e) { }
+            const newJsContent = Buffer.from(`window.MUSIK_DATA = ${JSON.stringify(currentJson, null, 2)};`).toString("base64");
+            await octokit.repos.createOrUpdateFileContents({ owner: context.repo.owner, repo: context.repo.repo, path: jsPath, message: `Update musik.js: ${judul}`, content: newJsContent, sha: jsSha });
+            await octokit.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, body: "✅ Lagu berhasil ditambahkan secara otomatis!" });
+            await octokit.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, state: "closed" });
