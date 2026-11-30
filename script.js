@@ -4,8 +4,7 @@
 const GITHUB_USER = "aab-coder"; 
 const GITHUB_REPO = "web-musik"; 
 
-// ⚠️ TEMPEL TOKEN BARU KAMU DI SINI ⚠️
-// JANGAN PERNAH MEMBAGIKAN TOKEN INI KE SIAPAPUN!
+// ⚠️ TEMPEL TOKEN BARU KAMU DI SINI (HANYA 1X) ⚠️
 const GITHUB_TOKEN = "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"; 
 
 const DATA_JSON = "data/musik.json"; 
@@ -167,7 +166,7 @@ ${coverBase64 || "TIDAK ADA"}
       headers: {
         'Accept': 'application/vnd.github+json',
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${GITHUB_TOKEN}` // <--- Token dimasukkan ke sini
+        'Authorization': `Bearer ${GITHUB_TOKEN}` // <-- Hanya memanggil variabel di atas
       },
       body: JSON.stringify({
         title: issueTitle,
